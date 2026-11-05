@@ -11,11 +11,14 @@
   "dependencies": {
     "@wwtdev/bsds-components-vue3": "^3.6.2",
     "@wwtdev/bsds-css": "^3.6.2",
-    "tailwindcss": "^4.3.4",
-    "vue": "^3.5.42"
+    "@wwtdev/bsds-icons-vue3": "^2.36.1",
+    "vue": "^3.5.42",
+    "vue-router": "^5.4.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.4",
     "@vitejs/plugin-vue": "^6.0.8",
+    "tailwindcss": "^4.3.4",
     "vite": "^8.2.2",
     "vite-plugin-vue-devtools": "^8.2.1"
   },
