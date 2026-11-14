@@ -74,31 +74,23 @@ async function upload() {
 
 <template>
   <!-- Hero -->
-  <section class="mx-auto max-w-3xl px-6 pb-8 pt-16 text-center">
-    <h1 class="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-      Find your next role, faster
-    </h1>
-    <p class="mx-auto mt-4 max-w-xl text-lg text-slate-600">
-      Upload your resume and we'll read it for you, so you can search for jobs that actually fit.
-    </p>
-    <div class="mt-8">
-      <BsButton variant="primary" @click="scrollToUpload">Upload resume</BsButton>
-    </div>
+  <section class="hero">
+    <h1 class="hero-title">Smart-ish Job Search</h1>
   </section>
 
   <!-- How it works -->
-  <section class="mx-auto grid max-w-4xl gap-4 px-6 pb-12 sm:grid-cols-3">
+  <section class="steps">
     <BsCard v-for="(step, i) in steps" :key="step.title">
-      <BsCardBody class="text-center">
-        <p class="text-sm font-semibold text-slate-500">Step {{ i + 1 }}</p>
-        <h3 class="mt-1 font-semibold">{{ step.title }}</h3>
-        <p class="mt-1 text-sm text-slate-600">{{ step.text }}</p>
+      <BsCardBody>
+        <p class="step-number">Step {{ i + 1 }}</p>
+        <h3 class="step-title">{{ step.title }}</h3>
+        <p class="step-text">{{ step.text }}</p>
       </BsCardBody>
     </BsCard>
   </section>
 
   <!-- Upload -->
-  <section id="upload" class="mx-auto max-w-3xl px-6 pb-16 text-center">
+  <section id="upload" class="upload">
     <BsCard>
       <BsCardHeader>
         <BsCardTitle>Upload your resume</BsCardTitle>
@@ -107,8 +99,8 @@ async function upload() {
 
       <BsCardBody>
         <label
-          class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-10 text-center transition"
-          :class="dragging ? 'border-slate-900 bg-slate-100' : 'border-slate-300 hover:bg-slate-50'"
+          class="dropzone"
+          :class="{ 'dropzone-dragging': dragging }"
           @dragover.prevent="dragging = true"
           @dragleave.prevent="dragging = false"
           @drop.prevent="onDrop"
@@ -116,23 +108,23 @@ async function upload() {
           <input
             type="file"
             accept="application/pdf,.pdf"
-            class="hidden"
+            class="dropzone-input"
             @change="select($event.target.files[0])"
           />
           <template v-if="file">
             <BsBadge label="PDF" />
-            <span class="font-medium">{{ file.name }}</span>
-            <span class="text-sm text-slate-500">{{ (file.size / 1024).toFixed(0) }} KB · click to change</span>
+            <span class="dropzone-label">{{ file.name }}</span>
+            <span class="dropzone-hint">{{ (file.size / 1024).toFixed(0) }} KB · click to change</span>
           </template>
           <template v-else>
-            <span class="font-medium">Drag &amp; drop a PDF here</span>
-            <span class="text-sm text-slate-500">or click to browse (max 10 MB)</span>
+            <span class="dropzone-label">Drag &amp; drop a PDF here</span>
+            <span class="dropzone-hint">or click to browse (max 10 MB)</span>
           </template>
         </label>
 
         <BsAlert
           v-if="error"
-          class="mt-4"
+          class="upload-error"
           variant="negative"
           title="Couldn't parse resume"
           :description="error"
@@ -141,7 +133,7 @@ async function upload() {
       </BsCardBody>
 
       <BsCardFooter>
-        <div class="flex items-center justify-center gap-3">
+        <div class="upload-actions">
           <BsButton variant="primary" :disabled="!file || loading" @click="upload">
             Parse resume
           </BsButton>
@@ -150,7 +142,7 @@ async function upload() {
       </BsCardFooter>
     </BsCard>
 
-    <BsCard v-if="result" class="mt-6">
+    <BsCard v-if="result" class="upload-result">
       <BsCardHeader>
         <BsCardTitle>{{ result.filename }}</BsCardTitle>
         <BsCardSubtitle>
@@ -158,13 +150,149 @@ async function upload() {
         </BsCardSubtitle>
       </BsCardHeader>
       <BsCardBody>
-        <pre class="max-h-96 overflow-auto whitespace-pre-wrap rounded bg-slate-100 p-4 text-left text-sm">{{ result.text }}</pre>
+        <pre class="result-text">{{ result.text }}</pre>
       </BsCardBody>
     </BsCard>
   </section>
 </template>
 
 <style scoped>
+.hero,
+.steps,
+.upload {
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-300: #cbd5e1;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-900: #0f172a;
+
+  margin: 0 auto;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+/* Hero */
+.hero {
+  max-width: 48rem;
+  padding-top: 4rem;
+  padding-bottom: 2rem;
+  text-align: center;
+}
+
+.hero-title {
+  color: var(--slate-900);
+  font-size: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.hero-subtitle {
+  max-width: 36rem;
+  margin: 1rem auto 0;
+  color: var(--slate-600);
+  font-size: 1.125rem;
+}
+
+.hero-actions {
+  margin-top: 2rem;
+}
+
+/* How it works */
+.steps {
+  display: grid;
+  gap: 1rem;
+  max-width: 56rem;
+  padding-bottom: 3rem;
+}
+
+.step-number {
+  color: var(--slate-500);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.step-title {
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+
+.step-text {
+  margin-top: 0.25rem;
+  color: var(--slate-600);
+  font-size: 0.875rem;
+}
+
+/* Upload */
+.upload {
+  max-width: 48rem;
+  padding-bottom: 4rem;
+  text-align: center;
+}
+
+.upload-error {
+  margin-top: 1rem;
+}
+
+.upload-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.upload-result {
+  margin-top: 1.5rem;
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 2.5rem;
+  border: 2px dashed var(--slate-300);
+  border-radius: 0.5rem;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.dropzone:hover {
+  background: var(--slate-50);
+}
+
+.dropzone-dragging,
+.dropzone-dragging:hover {
+  border-color: var(--slate-900);
+  background: var(--slate-100);
+}
+
+.dropzone-input {
+  display: none;
+}
+
+.dropzone-label {
+  font-weight: 500;
+}
+
+.dropzone-hint {
+  color: var(--slate-500);
+  font-size: 0.875rem;
+}
+
+.result-text {
+  max-height: 24rem;
+  overflow: auto;
+  padding: 1rem;
+  border-radius: 0.25rem;
+  background: var(--slate-100);
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+}
+
 /* Center everything inside the BSDS cards (title, subtitle, body, footer) */
 :deep(.bs-card),
 :deep(.bs-card *) {
@@ -177,5 +305,15 @@ async function upload() {
 :deep(.bs-card pre) {
   text-align: left;
   justify-content: flex-start;
+}
+
+@media (min-width: 640px) {
+  .hero-title {
+    font-size: 3rem;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 </style>
