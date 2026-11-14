@@ -1,12 +1,13 @@
 from contextlib import asynccontextmanager
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from jobspy import scrape_jobs
 from pydantic import BaseModel, Field
 
 from app.db import get_conn, init_db
+from app.resume import ResumeParseError, parse_pdf
 
 
 @asynccontextmanager
@@ -41,6 +42,21 @@ class ScrapeRequest(BaseModel):
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+MAX_RESUME_BYTES = 10 * 1024 * 1024
+
+
+@app.post("/api/resume/parse")
+async def parse_resume(file: UploadFile = File(...)):
+    data = await file.read(MAX_RESUME_BYTES + 1)
+    if len(data) > MAX_RESUME_BYTES:
+        raise HTTPException(status_code=413, detail="File exceeds 10 MB limit.")
+    try:
+        result = parse_pdf(data)
+    except ResumeParseError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return {"filename": file.filename, **result}
 
 
 @app.post("/api/jobs/scrape")

@@ -3,7 +3,7 @@
     <div class="container mx-auto flex items-center justify-between px-6 py-4">
       <!-- Logo / Brand Name -->
       <div class="text-xl font-bold tracking-wider">
-        Will fix this later
+        Job Search
       </div>
 
       <!-- Desktop Navigation Links -->
@@ -12,7 +12,7 @@
             <BsButton variant="primary" :link-to="href" @click="navigate">Home</BsButton>
         </RouterLink>
 
-        <RouterLink v-slot="{ href, navigate }" :to="{ path: '/' }" custom>
+        <RouterLink v-slot="{ href, navigate }" :to="{ path: '/about' }" custom>
           <BsButton variant="primary" :link-to="href" @click="navigate">About</BsButton>
         </RouterLink>
       </nav>    
