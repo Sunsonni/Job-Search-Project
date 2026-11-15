@@ -9,6 +9,8 @@ SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 def get_conn():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
+    # SQLite ignores foreign keys unless this is switched on for every connection.
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
