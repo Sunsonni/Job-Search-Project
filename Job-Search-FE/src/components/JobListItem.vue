@@ -30,41 +30,52 @@ function formatSalary(job) {
 
 <template>
   <!-- Clicking anywhere on the card opens the quick view, except the heart and the link button -->
-  <li class="job-item" @click="openPreview(job)">
+  <li
+    class="job-item"
+    @click="openPreview(job)">
     <!-- The heart sits in the top-left corner of the card -->
     <button
       type="button"
       class="job-favorite"
       :aria-pressed="isFavorite"
       :aria-label="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
-      @click.stop="toggleFavorite(job)"
-    >
-      <BsIcon name="icon-heart" size="lg" :color="isFavorite ? HEART_COLORS.favorite : HEART_COLORS.notFavorite" />
+      @click.stop="toggleFavorite(job)">
+      <BsIcon
+        name="icon-heart"
+        size="lg"
+        :color="isFavorite ? HEART_COLORS.favorite : HEART_COLORS.notFavorite" />
     </button>
 
     <BsCard class="job-card">
       <BsCardBody>
         <div class="job-content">
           <!-- A real button, so the quick view can also be opened with the keyboard -->
-          <button type="button" class="job-title" :title="job.title">
+          <button
+            type="button"
+            class="job-title"
+            :title="job.title">
             <span class="job-title-text">{{ job.title }}</span>
           </button>
           <p class="job-details">{{ details }}</p>
 
-          <div v-if="job.score !== undefined" class="job-match">
+          <div
+            v-if="job.score !== undefined"
+            class="job-match">
             <BsBadge :label="`${job.score}% match`" />
-            <span v-if="job.matched_keywords.length" class="job-keywords">
+            <span
+              v-if="job.matched_keywords.length"
+              class="job-keywords">
               {{ job.matched_keywords.join(', ') }}
             </span>
           </div>
 
           <div class="job-actions">
             <BsButton
+              variant="secondary"
               :link-to="job.job_url"
               target="_blank"
               rel="noopener"
-              @click.stop
-            >
+              @click.stop>
               View posting
             </BsButton>
           </div>

@@ -38,8 +38,12 @@ const isShortened = computed(() => shortDescription.value.endsWith('…'))
     </BsPopHeader>
 
     <BsPopBody>
-      <div v-if="loading" class="preview-status">
-        <BsSpinner size="sm" label="Loading posting" />
+      <div
+        v-if="loading"
+        class="preview-status">
+        <BsSpinner
+          size="sm"
+          label="Loading posting" />
       </div>
 
       <BsAlert
@@ -47,26 +51,41 @@ const isShortened = computed(() => shortDescription.value.endsWith('…'))
         variant="negative"
         title="Couldn't load the posting"
         :description="error"
-        hide-dismiss
-      />
+        hide-dismiss />
 
-      <p v-else-if="!shortDescription" class="preview-empty">This posting has no description.</p>
+      <p
+        v-else-if="!shortDescription"
+        class="preview-empty">This posting has no description.</p>
 
-      <p v-else class="preview-text">{{ shortDescription }}</p>
+      <p
+        v-else
+        class="preview-text">{{ shortDescription }}</p>
     </BsPopBody>
 
     <BsPopFooter>
       <div class="preview-actions">
-        <BsButton v-if="job" :aria-pressed="isFavorite" @click="toggleFavorite(job)">
+        <BsButton
+          variant="secondary"
+          v-if="job"
+          :aria-pressed="isFavorite"
+          @click="toggleFavorite(job)">
           <span class="preview-favorite">
-            <BsIcon name="icon-heart" :color="isFavorite ? HEART_COLORS.favorite : HEART_COLORS.notFavorite" />
+            <BsIcon
+              name="icon-heart"
+              :color="isFavorite ? HEART_COLORS.favorite : HEART_COLORS.notFavorite" />
             {{ isFavorite ? 'Favorited' : 'Favorite' }}
           </span>
         </BsButton>
 
         <div class="preview-actions-end">
-          <BsButton @click="closePreview">Close</BsButton>
-          <BsButton :link-to="job?.job_url" target="_blank" rel="noopener">
+          <BsButton
+            variant="secondary"
+            @click="closePreview">Close</BsButton>
+          <BsButton
+            variant="secondary"
+            :link-to="job?.job_url"
+            target="_blank"
+            rel="noopener">
             {{ isShortened ? 'Read the full posting' : 'Open posting' }}
           </BsButton>
         </div>

@@ -20,16 +20,19 @@ onMounted(loadFavorites)
       variant="negative"
       title="Something went wrong"
       :description="error"
-      hide-dismiss
-    />
+      hide-dismiss />
 
-    <p v-if="!favorites.length && !error" class="favorites-empty">
+    <p
+      v-if="!favorites.length && !error"
+      class="favorites-empty">
       No favorites yet. Search for jobs on the
       <RouterLink :to="{ name: 'home' }">home page</RouterLink>
       and click the heart on any listing.
     </p>
 
-    <JobList v-else :jobs="favorites" />
+    <JobList
+      v-else
+      :jobs="favorites" />
   </section>
 </template>
 

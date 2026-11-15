@@ -9,9 +9,16 @@ const { searchResult, searching, searchError, searchJobs, goToStep, startOver } 
 <template>
   <div class="step">
     <div class="step-actions">
-      <BsButton @click="goToStep('review')">Back to filters</BsButton>
-      <BsButton @click="startOver">Start over</BsButton>
-      <BsSpinner v-if="searching" size="sm" label="Searching for jobs" />
+      <BsButton
+        variant="secondary"
+        @click="goToStep('review')">Back to filters</BsButton>
+      <BsButton
+        variant="secondary"
+        @click="startOver">Start over</BsButton>
+      <BsSpinner
+        v-if="searching"
+        size="sm"
+        label="Searching for jobs" />
     </div>
 
     <BsAlert
@@ -20,8 +27,7 @@ const { searchResult, searching, searchError, searchJobs, goToStep, startOver } 
       variant="negative"
       title="Couldn't search for jobs"
       :description="searchError"
-      hide-dismiss
-    />
+      hide-dismiss />
 
     <JobResults
       v-if="searchResult"
@@ -30,8 +36,7 @@ const { searchResult, searching, searchError, searchJobs, goToStep, startOver } 
       :cached="searchResult.cached"
       :searched-at="searchResult.searched_at"
       :refreshing="searching"
-      @refresh="searchJobs(true)"
-    />
+      @refresh="searchJobs(true)" />
   </div>
 </template>
 

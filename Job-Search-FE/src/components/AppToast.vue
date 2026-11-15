@@ -6,7 +6,10 @@ const { toast } = useToast()
 </script>
 
 <template>
-  <BsToast :id="TOAST_ID" :duration="TOAST_DURATION_MS" :variant="toast.variant">
+  <BsToast
+    :id="TOAST_ID"
+    :duration="TOAST_DURATION_MS"
+    :variant="toast.variant">
     <BsPopHeader>{{ toast.title }}</BsPopHeader>
     <BsPopBody>{{ toast.message }}</BsPopBody>
     <BsPopFooter />

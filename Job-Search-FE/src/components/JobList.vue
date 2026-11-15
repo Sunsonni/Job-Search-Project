@@ -8,7 +8,10 @@ defineProps({
 
 <template>
   <ul class="job-list">
-    <JobListItem v-for="job in jobs" :key="job.job_url" :job="job" />
+    <JobListItem
+      v-for="job in jobs"
+      :key="job.job_url"
+      :job="job" />
   </ul>
 </template>
 

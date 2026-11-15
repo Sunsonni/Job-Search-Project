@@ -38,21 +38,19 @@ function onDrop(event) {
           :class="{ 'dropzone-dragging': dragging }"
           @dragover.prevent="dragging = true"
           @dragleave.prevent="dragging = false"
-          @drop.prevent="onDrop"
-        >
+          @drop.prevent="onDrop">
           <input
             type="file"
             accept="application/pdf,.pdf"
             class="dropzone-input"
-            @change="selectFile($event.target.files[0])"
-          />
+            @change="selectFile($event.target.files[0])" />
           <template v-if="file">
             <BsBadge label="PDF" />
             <span class="dropzone-label">{{ file.name }}</span>
             <span class="dropzone-hint">{{ (file.size / 1024).toFixed(0) }} KB · click to change</span>
           </template>
           <template v-else>
-            <span class="dropzone-label">Drag &amp; drop a PDF here</span>
+            <span class="dropzone-label">Drag and drop a PDF here</span>
             <span class="dropzone-hint">or click to browse (max 10 MB)</span>
           </template>
         </label>
@@ -63,16 +61,21 @@ function onDrop(event) {
           variant="negative"
           title="Couldn't parse resume"
           :description="uploadError"
-          hide-dismiss
-        />
+          hide-dismiss />
       </BsCardBody>
 
       <BsCardFooter>
         <div class="step-actions">
-          <BsButton :disabled="!file || uploading" @click="uploadResume">
+          <BsButton
+            variant="secondary"
+            :disabled="!file || uploading"
+            @click="uploadResume">
             {{ resume ? 'Continue' : 'Parse resume' }}
           </BsButton>
-          <BsSpinner v-if="uploading" size="sm" label="Parsing resume" />
+          <BsSpinner
+            v-if="uploading"
+            size="sm"
+            label="Parsing resume" />
         </div>
       </BsCardFooter>
     </BsCard>
@@ -80,9 +83,13 @@ function onDrop(event) {
 </template>
 
 <style scoped>
-/* BSDS cards are "width: fit-content" and would shrink to their text, off to one side. */
+/* BSDS cards are "width: fit-content" and would shrink to their text, off to one side.
+   Fill the section, and let the header, body and footer stretch across the whole card
+   (HomeView's blanket centering would otherwise shrink them to their content). */
 .step > .bs-card {
   width: 100%;
+  justify-content: stretch;
+  justify-items: stretch;
 }
 
 .step-error {
@@ -102,7 +109,6 @@ function onDrop(event) {
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  /* Large target, but a little narrower than the card and centered in it */
   width: 90%;
   min-height: 12rem;
   margin: 0 auto;

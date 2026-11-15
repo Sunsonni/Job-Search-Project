@@ -11,8 +11,8 @@
   --slate-900: #0f172a;
 }
 
+/* No max-width here: the nav bar spans the full screen. Each page section limits
+   and centers its own content. */
 #app {
-  max-width: 1280px;
-  margin: 0 auto;
   font-weight: normal;
 }

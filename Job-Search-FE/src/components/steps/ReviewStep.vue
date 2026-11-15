@@ -45,7 +45,9 @@ function submitKeyword() {
       <BsCardHeader>
         <BsCardTitle>Review keywords and filters</BsCardTitle>
         <BsCardSubtitle>
-          From {{ resume?.filename }}. Remove any that don't matter, or add your own.
+          From {{ resume?.filename }}.
+          <hr>
+          Remove or add any keywords.
         </BsCardSubtitle>
       </BsCardHeader>
 
@@ -54,15 +56,37 @@ function submitKeyword() {
           <section>
             <h3 class="form-heading">Keywords</h3>
 
-            <BsPillGroup v-if="keywords.length" v-model="keywords" class="keyword-pills">
-              <BsPill v-for="term in keywords" :key="term" :value="term" data-variant="filter remove">{{ term }}</BsPill>
-            </BsPillGroup>
-            <p v-else class="review-empty">No keywords found automatically. Add some below.</p>
-
-            <form class="keyword-add" @submit.prevent="submitKeyword">
-              <input v-model="newKeyword" class="form-input" type="text" placeholder="Add a keyword" aria-label="Add a keyword" />
-              <BsButton type="submit" :disabled="!newKeyword.trim()">Add</BsButton>
+            <form
+              class="keyword-add"
+              @submit.prevent="submitKeyword">
+              <input
+                v-model="newKeyword"
+                class="form-input"
+                type="text"
+                placeholder="Add a keyword"
+                aria-label="Add a keyword" />
+              <BsButton
+                variant="secondary"
+                type="submit"
+                :disabled="!newKeyword.trim()">Add</BsButton>
             </form>
+
+            <br/>
+
+            <BsPillGroup
+              v-if="keywords.length"
+              v-model="keywords"
+              class="keyword-pills">
+              <BsPill
+                v-for="term in keywords"
+                :key="term"
+                :value="term"
+                data-variant="filter remove">{{ term }}</BsPill>
+            </BsPillGroup>
+            <p
+              v-else
+              class="review-empty">No keywords found automatically. Add some below.</p>
+
           </section>
 
           <section>
@@ -76,34 +100,45 @@ function submitKeyword() {
                   class="form-input"
                   type="text"
                   placeholder="e.g. Austin, TX"
-                  :disabled="remoteOnly"
-                />
+                  :disabled="remoteOnly" />
               </label>
 
               <label class="form-check">
-                <input v-model="remoteOnly" type="checkbox" />
+                <input
+                  v-model="remoteOnly"
+                  type="checkbox" />
                 <span>Remote only</span>
               </label>
             </div>
 
             <!-- One column per entry in FILTERS, side by side -->
             <div class="filter-grid">
-              <div v-for="filter in FILTERS" :key="filter.field" class="form-field">
+              <div
+                v-for="filter in FILTERS"
+                :key="filter.field"
+                class="form-field">
                 <span class="form-label">{{ filter.label }}</span>
 
                 <BsButton
+                  variant="secondary"
                   class="filter-trigger"
                   :pop="`filter-${filter.field}`"
-                  :disabled="filter.needsLocation && remoteOnly"
-                >
+                  :disabled="filter.needsLocation && remoteOnly">
                   {{ selectedLabel(filter) }}
                 </BsButton>
               </div>
             </div>
 
             <!-- The lists that open from the buttons above -->
-            <BsDropdown v-for="filter in FILTERS" :id="`filter-${filter.field}`" :key="filter.field" v-model="filters[filter.field]">
-              <BsOption v-for="option in filter.options" :key="option.label" :value="option.value">
+            <BsDropdown
+              v-for="filter in FILTERS"
+              :id="`filter-${filter.field}`"
+              :key="filter.field"
+              v-model="filters[filter.field]">
+              <BsOption
+                v-for="option in filter.options"
+                :key="option.label"
+                :value="option.value">
                 {{ option.label }}
               </BsOption>
             </BsDropdown>
@@ -121,17 +156,25 @@ function submitKeyword() {
           variant="negative"
           title="Couldn't search for jobs"
           :description="searchError"
-          hide-dismiss
-        />
+          hide-dismiss />
       </BsCardBody>
 
       <BsCardFooter>
         <div class="step-actions">
-          <BsButton :disabled="searching" @click="goToStep('upload')">Back</BsButton>
-          <BsButton :disabled="!keywords.length || searching" @click="searchJobs()">
+          <BsButton
+            variant="secondary"
+            :disabled="searching"
+            @click="goToStep('upload')">Back</BsButton>
+          <BsButton
+            variant="secondary"
+            :disabled="!keywords.length || searching"
+            @click="searchJobs()">
             Search jobs
           </BsButton>
-          <BsSpinner v-if="searching" size="sm" label="Searching for jobs" />
+          <BsSpinner
+            v-if="searching"
+            size="sm"
+            label="Searching for jobs" />
         </div>
       </BsCardFooter>
     </BsCard>
@@ -139,9 +182,13 @@ function submitKeyword() {
 </template>
 
 <style scoped>
-/* BSDS cards are "width: fit-content" and would shrink to their text, off to one side. */
+/* BSDS cards are "width: fit-content" and would shrink to their text, off to one side.
+   Fill the section, and let the header, body and footer stretch across the whole card
+   (HomeView's blanket centering would otherwise shrink them to their content). */
 .step > .bs-card {
   width: 100%;
+  justify-content: stretch;
+  justify-items: stretch;
 }
 
 .step-error {

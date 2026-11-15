@@ -27,18 +27,27 @@ const savedAtText = computed(() => {
     <h2 class="results-title">{{ jobs.length }} matching job(s)</h2>
     <p class="results-subtitle">Searched for "{{ searchTerm }}", best keyword match first.</p>
 
-    <p v-if="cached" class="results-cached">
+    <p
+      v-if="cached"
+      class="results-cached">
       Showing saved results from {{ savedAtText }}.
-      <BsButton :disabled="refreshing" @click="$emit('refresh')">
+      <BsButton
+        variant="secondary"
+        :disabled="refreshing"
+        @click="$emit('refresh')">
         Search again
       </BsButton>
     </p>
 
-    <p v-if="!jobs.length" class="results-empty">
+    <p
+      v-if="!jobs.length"
+      class="results-empty">
       No jobs found. Try different keywords or a wider location.
     </p>
 
-    <JobList v-else :jobs="jobs" />
+    <JobList
+      v-else
+      :jobs="jobs" />
   </section>
 </template>
 

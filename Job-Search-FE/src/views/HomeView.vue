@@ -33,12 +33,15 @@ onMounted(loadFavorites)
       class="wizard-progress"
       :steps="STEPS"
       :current-step="currentStepIndex"
-      current-status="in-progress"
-    />
+      current-status="in-progress" />
 
     <!-- Only one step is shown at a time -->
-    <Transition name="step" mode="out-in">
-      <component :is="STEP_COMPONENTS[step]" :key="step" />
+    <Transition
+      name="step"
+      mode="out-in">
+      <component
+        :is="STEP_COMPONENTS[step]"
+        :key="step" />
     </Transition>
   </section>
 </template>
