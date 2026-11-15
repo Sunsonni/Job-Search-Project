@@ -15,17 +15,17 @@ const { openPreview } = useJobPreview()
 
 const isFavorite = computed(() => favoriteUrls.value.has(props.job.job_url))
 
-const details = computed(() => {
-  const { company, location } = props.job
-  return [company, location, formatSalary(props.job)].filter(Boolean).join(' · ')
-})
-
 function formatSalary(job) {
   const { min_amount: min, max_amount: max } = job
   if (!min && !max) return ''
   const money = (amount) => `$${Math.round(amount).toLocaleString()}`
   return min && max ? `${money(min)} - ${money(max)}` : money(min || max)
 }
+
+const details = computed(() => {
+  const { company, location } = props.job
+  return [company, location, formatSalary(props.job)].filter(Boolean).join(' · ')
+})
 </script>
 
 <template>

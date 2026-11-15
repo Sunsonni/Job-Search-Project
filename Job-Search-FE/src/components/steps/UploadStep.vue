@@ -83,9 +83,6 @@ function onDrop(event) {
 </template>
 
 <style scoped>
-/* BSDS cards are "width: fit-content" and would shrink to their text, off to one side.
-   Fill the section, and let the header, body and footer stretch across the whole card
-   (HomeView's blanket centering would otherwise shrink them to their content). */
 .step > .bs-card {
   width: 100%;
   justify-content: stretch;

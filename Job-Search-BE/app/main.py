@@ -68,6 +68,7 @@ app.add_middleware(
 # Request models
 # ---------------------------------------------------------------------------
 
+
 class ScrapeRequest(BaseModel):
     search_term: str
     location: str | None = None
@@ -102,7 +103,6 @@ class FavoriteRequest(BaseModel):
 def get_client_id(x_client_id: str = Header(min_length=8, max_length=64)) -> str:
     """The anonymous id the browser generates and sends with every favorites request."""
     return x_client_id
-
 
 
 def dataframe_to_jobs(df) -> list[dict]:
@@ -151,7 +151,7 @@ def save_jobs(rows: list[tuple]) -> int:
         return conn.total_changes - changes_before
 
 
-def search_location(req: "SearchRequest") -> str | None:
+def search_location(req: SearchRequest) -> str | None:
     """The location to search in. Remote jobs have no city, and combining "remote only"
     with a city returns nothing, so the location is ignored when remote is on."""
     if req.is_remote:
@@ -159,7 +159,7 @@ def search_location(req: "SearchRequest") -> str | None:
     return (req.location or "").strip() or None
 
 
-def build_search_key(req: "SearchRequest", search_term: str) -> str:
+def build_search_key(req: SearchRequest, search_term: str) -> str:
     """A string that is the same for searches that would return the same jobs."""
     return json.dumps(
         {
@@ -216,7 +216,7 @@ def record_search(search_key: str, search_term: str, jobs: list[dict]) -> str:
     return row["searched_at"]
 
 
-def scrape_new_jobs(req: "SearchRequest", search_term: str) -> list[dict]:
+def scrape_new_jobs(req: SearchRequest, search_term: str) -> list[dict]:
     """Scrape the job boards and save what they return."""
     try:
         df = scrape_jobs(

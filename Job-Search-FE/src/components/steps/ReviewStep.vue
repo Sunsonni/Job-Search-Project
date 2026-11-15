@@ -45,50 +45,12 @@ function submitKeyword() {
       <BsCardHeader>
         <BsCardTitle>Review keywords and filters</BsCardTitle>
         <BsCardSubtitle>
-          From {{ resume?.filename }}.
-          <hr>
-          Remove or add any keywords.
+          Keywords from {{ resume?.filename }}. Set your filters, then remove or add keywords.
         </BsCardSubtitle>
       </BsCardHeader>
 
       <BsCardBody>
         <div class="review-form">
-          <section>
-            <h3 class="form-heading">Keywords</h3>
-
-            <form
-              class="keyword-add"
-              @submit.prevent="submitKeyword">
-              <input
-                v-model="newKeyword"
-                class="form-input"
-                type="text"
-                placeholder="Add a keyword"
-                aria-label="Add a keyword" />
-              <BsButton
-                variant="secondary"
-                type="submit"
-                :disabled="!newKeyword.trim()">Add</BsButton>
-            </form>
-
-            <br/>
-
-            <BsPillGroup
-              v-if="keywords.length"
-              v-model="keywords"
-              class="keyword-pills">
-              <BsPill
-                v-for="term in keywords"
-                :key="term"
-                :value="term"
-                data-variant="filter remove">{{ term }}</BsPill>
-            </BsPillGroup>
-            <p
-              v-else
-              class="review-empty">No keywords found automatically. Add some below.</p>
-
-          </section>
-
           <section>
             <h3 class="form-heading">Search filters</h3>
 
@@ -143,6 +105,40 @@ function submitKeyword() {
               </BsOption>
             </BsDropdown>
           </section>
+
+          <section class="keywords-section">
+            <h3 class="form-heading">Keywords</h3>
+
+            <form
+              class="keyword-add"
+              @submit.prevent="submitKeyword">
+              <input
+                v-model="newKeyword"
+                class="form-input"
+                type="text"
+                placeholder="Add a keyword"
+                aria-label="Add a keyword" />
+              <BsButton
+                variant="secondary"
+                type="submit"
+                :disabled="!newKeyword.trim()">Add</BsButton>
+            </form>
+
+            <BsPillGroup
+              v-if="keywords.length"
+              v-model="keywords"
+              class="keyword-pills">
+              <BsPill
+                v-for="term in keywords"
+                :key="term"
+                :value="term"
+                data-variant="filter remove">{{ term }}</BsPill>
+            </BsPillGroup>
+            <p
+              v-else
+              class="review-empty">No keywords found automatically. Add some above.</p>
+          </section>
+
         </div>
 
         <details class="review-text">
@@ -226,6 +222,13 @@ function submitKeyword() {
 
 .review-form .keyword-pills {
   justify-content: flex-start;
+  margin-top: 0.75rem;
+}
+
+/* Divider between the filters and the keywords */
+.review-form .keywords-section {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--slate-300);
 }
 
 .review-form .keyword-add {
@@ -233,7 +236,6 @@ function submitKeyword() {
   justify-content: flex-start;
   gap: 0.5rem;
   max-width: 22rem;
-  margin-top: 0.75rem;
 }
 
 /* Location and the remote toggle on one row; the dropdown filters in equal columns below */

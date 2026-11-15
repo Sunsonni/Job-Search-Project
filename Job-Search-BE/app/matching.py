@@ -1,7 +1,4 @@
-"""Keyword extraction (and, later, resume-to-job matching).
-
-Pure functions: no FastAPI or database code, so they are easy to test.
-"""
+"""Pure functions that find keywords in resume text and score jobs against them."""
 
 import re
 
@@ -91,4 +88,7 @@ def score_job(keywords: list[str], job_text: str) -> dict:
             matched.append(keyword)
 
     score = round(100 * len(matched) / len(keywords)) if keywords else 0
-    return {"score": score, "matched_keywords": matched}
+    return {
+        "score": score,
+        "matched_keywords": matched
+    }
