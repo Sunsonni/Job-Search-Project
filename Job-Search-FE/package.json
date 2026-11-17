@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "@wwtdev/bsds-components-vue3": "^3.6.2",
@@ -20,7 +21,8 @@
     "@vitejs/plugin-vue": "^6.0.8",
     "tailwindcss": "^4.3.4",
     "vite": "^8.2.2",
-    "vite-plugin-vue-devtools": "^8.2.1"
+    "vite-plugin-vue-devtools": "^8.2.1",
+    "vitest": "^5.1.0"
   },
   "engines": {
     "node": "^22.18.0 || >=24.12.0"

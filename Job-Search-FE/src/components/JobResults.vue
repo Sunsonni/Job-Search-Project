@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { BsButton } from '@wwtdev/bsds-components-vue3'
 import JobList from './JobList.vue'
+import { useFavorites } from '../composables/useFavorites'
 
 const props = defineProps({
   // Jobs returned by POST /api/jobs/search, best match first
@@ -16,6 +17,23 @@ const props = defineProps({
 
 defineEmits(['refresh'])
 
+const { favoriteUrls } = useFavorites()
+
+// Jobs sorted by score, highest first. The sort is stable, so jobs with the same
+// score keep the order the backend gave them.
+const byScore = computed(() => [...props.jobs].sort((a, b) => b.score - a.score))
+
+// Favorited jobs sit in their own list above the scored ones and don't count toward the top 5.
+const favoriteJobs = computed(() => byScore.value.filter((job) => favoriteUrls.value.has(job.job_url)))
+const scoredJobs = computed(() => byScore.value.filter((job) => !favoriteUrls.value.has(job.job_url)))
+
+// Only the best matches are shown at first; the rest are one click away.
+const TOP_RESULTS = 5
+const showAll = ref(false)
+
+const visibleJobs = computed(() => (showAll.value ? scoredJobs.value : scoredJobs.value.slice(0, TOP_RESULTS)))
+const hiddenCount = computed(() => scoredJobs.value.length - visibleJobs.value.length)
+
 const savedAtText = computed(() => {
   if (!props.searchedAt) return ''
   return new Date(`${props.searchedAt.replace(' ', 'T')}Z`).toLocaleString()
@@ -24,7 +42,9 @@ const savedAtText = computed(() => {
 
 <template>
   <section class="job-results">
-    <h2 class="results-title">{{ jobs.length }} matching job(s)</h2>
+    <h2 class="results-title">
+      {{ showAll ? `All ${scoredJobs.length} matching jobs` : `Top ${visibleJobs.length} matching jobs` }}
+    </h2>
     <p class="results-subtitle">Searched for "{{ searchTerm }}", best keyword match first.</p>
 
     <p
@@ -45,9 +65,29 @@ const savedAtText = computed(() => {
       No jobs found. Try different keywords or a wider location.
     </p>
 
-    <JobList
-      v-else
-      :jobs="jobs" />
+    <template v-else>
+      <section
+        v-if="favoriteJobs.length"
+        class="results-favorites">
+        <h3 class="results-section-title">Favorites</h3>
+        <JobList :jobs="favoriteJobs" />
+      </section>
+
+      <h3
+        v-if="favoriteJobs.length"
+        class="results-section-title">Matches</h3>
+      <JobList :jobs="visibleJobs" />
+    </template>
+
+    <p
+      v-if="scoredJobs.length > TOP_RESULTS"
+      class="results-more">
+      <BsButton
+        variant="secondary"
+        @click="showAll = !showAll">
+        {{ showAll ? 'Show top 5 only' : `Show ${hiddenCount} more` }}
+      </BsButton>
+    </p>
   </section>
 </template>
 
@@ -61,6 +101,17 @@ const savedAtText = computed(() => {
 .results-empty {
   margin-top: 0.25rem;
   color: #64748b;
+}
+
+.results-section-title {
+  margin-top: 1.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.results-more {
+  margin-top: 1.5rem;
+  text-align: center;
 }
 
 .results-cached {

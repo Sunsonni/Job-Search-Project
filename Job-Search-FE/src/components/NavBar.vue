@@ -5,7 +5,6 @@ import { useRoute } from 'vue-router'
 const links = [
   { label: 'Home', to: { name: 'home' } },
   { label: 'Favorites', to: { name: 'favorites' } },
-  { label: 'About', to: { name: 'about' } },
 ]
 
 const open = ref(false)
@@ -66,10 +65,11 @@ watch(() => route.fullPath, () => (open.value = false))
 
 <style scoped>
 .navbar {
-  --navbar-bg: #0f172a;
-  --navbar-hover-bg: #1e293b;
+  /* Same color as the BSDS secondary buttons */
+  --navbar-bg: var(--bs-secondary-base);
+  --navbar-hover-bg: color-mix(in srgb, var(--bs-secondary-base), black 20%);
   --navbar-text: #ffffff;
-  --navbar-text-muted: #cbd5e1;
+  --navbar-text-muted: rgb(255 255 255 / 0.85);
 
   background: var(--navbar-bg);
   color: var(--navbar-text);

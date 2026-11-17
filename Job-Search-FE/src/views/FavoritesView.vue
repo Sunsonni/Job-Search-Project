@@ -1,10 +1,22 @@
 <script setup>
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { BsAlert } from '@wwtdev/bsds-components-vue3'
 import JobList from '../components/JobList.vue'
 import { useFavorites } from '../composables/useFavorites'
+import { useSearchFlow } from '../composables/useSearchFlow'
 
 const { favorites, error, loadFavorites } = useFavorites()
+const { searchResult } = useSearchFlow()
+
+// Saved favorites have no score of their own. If the job was in the latest search,
+// borrow its score and matched keywords from there.
+const scoredFavorites = computed(() => {
+  const latestScores = new Map((searchResult.value?.jobs ?? []).map((job) => [job.job_url, job]))
+  return favorites.value.map((favorite) => {
+    const result = latestScores.get(favorite.job_url)
+    return result ? { ...favorite, score: result.score, matched_keywords: result.matched_keywords } : favorite
+  })
+})
 
 onMounted(loadFavorites)
 </script>
@@ -32,7 +44,7 @@ onMounted(loadFavorites)
 
     <JobList
       v-else
-      :jobs="favorites" />
+      :jobs="scoredFavorites" />
   </section>
 </template>
 

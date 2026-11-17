@@ -2,9 +2,14 @@
 
 import re
 
+from app.generic_terms import extract_generic_terms
 from app.skills import SKILLS, TITLES
 
 MAX_KEYWORDS = 20
+
+# At most this many of the keywords may come from the generic extractor, so a tech
+# resume that also repeats a few ordinary words is not flooded with them.
+MAX_GENERIC_KEYWORDS = 10
 
 # Short or common-word skills that only count when written with a capital letter
 # ("Go", "R", "Excel"), so "go to market" and "excel at" don't produce false matches.
@@ -49,11 +54,20 @@ def count_mentions(text: str, vocabulary: dict[str, list[str]]) -> list[tuple[st
     return sorted(found, key=lambda pair: pair[1], reverse=True)
 
 
+def known_terms() -> set[str]:
+    """Every curated term and alias, lowercase, so the generic extractor can skip them."""
+    vocabulary = {**SKILLS, **TITLES}
+    return {name.lower() for term, aliases in vocabulary.items() for name in [term, *aliases]}
+
+
 def extract_keywords(text: str) -> list[dict]:
     """Suggest keywords found in resume text.
 
-    Returns a list like [{"term": "python", "kind": "skill", "count": 3}, ...]
-    with job titles first, then skills, capped at MAX_KEYWORDS.
+    Returns a list like [{"term": "python", "kind": "skill", "count": 3}, ...], capped
+    at MAX_KEYWORDS, in this order:
+      1. job titles and 2. skills from the curated lists in skills.py (tech-focused),
+      3. "term" entries: repeated words and phrases from the resume itself, which fill
+         the remaining slots and cover fields the curated lists don't know.
     """
     keywords = []
 
@@ -63,7 +77,14 @@ def extract_keywords(text: str) -> list[dict]:
     for term, count in count_mentions(text, SKILLS):
         keywords.append({"term": term, "kind": "skill", "count": count})
 
-    return keywords[:MAX_KEYWORDS]
+    keywords = keywords[:MAX_KEYWORDS]
+
+    generic_limit = min(MAX_KEYWORDS - len(keywords), MAX_GENERIC_KEYWORDS)
+    if generic_limit > 0:
+        for term, count in extract_generic_terms(text, skip=known_terms(), limit=generic_limit):
+            keywords.append({"term": term, "kind": "term", "count": count})
+
+    return keywords
 
 
 def names_for(keyword: str) -> list[str]:

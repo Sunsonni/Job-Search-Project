@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import {
   BsAlert,
+  BsBadge,
   BsButton,
   BsModal,
   BsPopBody,
@@ -38,6 +39,25 @@ const isShortened = computed(() => shortDescription.value.endsWith('…'))
     </BsPopHeader>
 
     <BsPopBody>
+      <!-- Only search results are scored (favorites are not) -->
+      <div
+        v-if="job?.score !== undefined"
+        class="preview-match">
+        <BsBadge
+          variant="notext"
+          color="blue"
+          label="percent match"
+          :title="`${job.score}% match`"
+          :count="job.score"
+          :count-max="100"
+          show-zero />
+        <span
+          v-if="job.matched_keywords?.length"
+          class="preview-keywords">
+          Matched: {{ job.matched_keywords.join(', ') }}
+        </span>
+      </div>
+
       <div
         v-if="loading"
         class="preview-status">
@@ -100,6 +120,19 @@ const isShortened = computed(() => shortDescription.value.endsWith('…'))
   overflow-y: auto;
   white-space: pre-wrap;
   text-align: left;
+}
+
+.preview-match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.preview-keywords {
+  color: #64748b;
+  font-size: 0.875rem;
 }
 
 .preview-status {

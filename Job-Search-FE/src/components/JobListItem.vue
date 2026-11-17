@@ -33,18 +33,29 @@ const details = computed(() => {
   <li
     class="job-item"
     @click="openPreview(job)">
-    <!-- The heart sits in the top-left corner of the card -->
-    <button
-      type="button"
-      class="job-favorite"
-      :aria-pressed="isFavorite"
-      :aria-label="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
-      @click.stop="toggleFavorite(job)">
-      <BsIcon
-        name="icon-heart"
-        size="lg"
-        :color="isFavorite ? HEART_COLORS.favorite : HEART_COLORS.notFavorite" />
-    </button>
+    <!-- The heart and the match score sit together in the top-left corner of the card -->
+    <div class="job-top">
+      <button
+        type="button"
+        class="job-favorite"
+        :aria-pressed="isFavorite"
+        :aria-label="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
+        @click.stop="toggleFavorite(job)">
+        <BsIcon
+          name="icon-heart"
+          size="lg"
+          :color="isFavorite ? HEART_COLORS.favorite : HEART_COLORS.notFavorite" />
+      </button>
+
+      <BsBadge
+        v-if="job.score !== undefined"
+        variant="notext"
+        label="percent match"
+        :title="`${job.score}% match`"
+        :count="job.score"
+        :count-max="100"
+        show-zero />
+    </div>
 
     <BsCard class="job-card">
       <BsCardBody>
@@ -58,16 +69,11 @@ const details = computed(() => {
           </button>
           <p class="job-details">{{ details }}</p>
 
-          <div
-            v-if="job.score !== undefined"
-            class="job-match">
-            <BsBadge :label="`${job.score}% match`" />
-            <span
-              v-if="job.matched_keywords.length"
-              class="job-keywords">
-              {{ job.matched_keywords.join(', ') }}
-            </span>
-          </div>
+          <p
+            v-if="job.matched_keywords?.length"
+            class="job-keywords">
+            {{ job.matched_keywords.join(', ') }}
+          </p>
 
           <div class="job-actions">
             <BsButton
@@ -101,11 +107,31 @@ const details = computed(() => {
   cursor: pointer;
 }
 
-.job-favorite {
+.job-top {
   position: absolute;
   top: 0.5rem;
   left: 0.5rem;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* The score circle, in the same color as the BSDS secondary buttons */
+.job-top :deep(.bs-badge) {
+  --job-icon-size: 34px;
+  --badge-bg: var(--bs-secondary-base);
+}
+
+.job-top :deep(.bs-badge::after) {
+  width: var(--job-icon-size);
+  height: var(--job-icon-size);
+  border-radius: 50%;
+  padding: 0;
+  font-size: 0.75rem;
+}
+
+.job-favorite {
   display: inline-flex;
   padding: 0.25rem;
   border: 0;
@@ -118,9 +144,9 @@ const details = computed(() => {
   background: #f1f5f9;
 }
 
-/* Side padding keeps long titles clear of the heart */
+/* Side padding keeps long titles clear of the heart; top padding clears the heart and badge row */
 .job-content {
-  padding: 0 2.5rem;
+  padding: 2rem 2.5rem 0;
 }
 
 /* Long titles and details are cut off after two lines so cards stay the same size */
@@ -149,20 +175,12 @@ const details = computed(() => {
   font-size: 0.875rem;
 }
 
-.job-match {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
 .job-actions {
   margin-top: 0.75rem;
 }
 
 .job-keywords {
+  margin-top: 0.5rem;
   color: #64748b;
   font-size: 0.875rem;
 }
