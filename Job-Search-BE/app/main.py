@@ -69,14 +69,6 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 
 
-class ScrapeRequest(BaseModel):
-    search_term: str
-    location: str | None = None
-    site_name: list[str] = ["indeed"]
-    results_wanted: int = Field(default=20, ge=1, le=100)
-    hours_old: int | None = None
-
-
 class SearchRequest(BaseModel):
     """What the user confirmed on the review step."""
 
@@ -275,28 +267,6 @@ async def parse_resume(file: UploadFile = File(...)):
 # ---------------------------------------------------------------------------
 
 
-@app.post("/api/jobs/scrape")
-def scrape_and_save(req: ScrapeRequest):
-    """Scrape job boards and save any new postings to the database."""
-    try:
-        df = scrape_jobs(
-            site_name=req.site_name,
-            search_term=req.search_term,
-            location=req.location,
-            results_wanted=req.results_wanted,
-            hours_old=req.hours_old,
-        )
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Scrape failed: {e}")
-
-    if df.empty:
-        return {"scraped": 0, "saved": 0}
-
-    jobs = dataframe_to_jobs(df)
-    saved = save_jobs(jobs_to_rows(jobs))
-    return {"scraped": len(jobs), "saved": saved}
-
-
 @app.post("/api/jobs/search")
 def search_jobs(req: SearchRequest):
     """Find jobs for the user's keywords, best match first.
@@ -380,23 +350,9 @@ def remove_favorite(job_url: str, client_id: str = Depends(get_client_id)):
     return Response(status_code=204)
 
 
-@app.get("/api/jobs")
-def list_jobs(limit: int = 50, offset: int = 0):
-    """List saved jobs, newest first."""
-    with get_conn() as conn:
-        rows = conn.execute(
-            "SELECT * FROM jobs ORDER BY saved_at DESC, id DESC LIMIT ? OFFSET ?",
-            (limit, offset),
-        ).fetchall()
-    return [dict(row) for row in rows]
-
-
 @app.get("/api/jobs/preview")
 def preview_job(job_url: str):
-    """The saved posting for a job, including its full description.
-
-    Declared before /api/jobs/{job_id} so "preview" isn't read as a job id.
-    """
+    """The saved posting for a job, including its full description."""
     with get_conn() as conn:
         row = conn.execute(
             f"SELECT {', '.join(JOB_COLUMNS)} FROM jobs WHERE job_url = ?", (job_url,)
@@ -405,22 +361,3 @@ def preview_job(job_url: str):
     if row is None:
         raise HTTPException(status_code=404, detail="Job not found")
     return dict(row)
-
-
-@app.get("/api/jobs/{job_id}")
-def get_job(job_id: int):
-    with get_conn() as conn:
-        row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
-
-    if row is None:
-        raise HTTPException(status_code=404, detail="Job not found")
-    return dict(row)
-
-
-@app.delete("/api/jobs/{job_id}", status_code=204)
-def delete_job(job_id: int):
-    with get_conn() as conn:
-        cursor = conn.execute("DELETE FROM jobs WHERE id = ?", (job_id,))
-
-    if cursor.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Job not found")

@@ -112,16 +112,6 @@ def test_preview_unknown_job_is_404(client):
     assert client.get("/api/jobs/preview", params={"job_url": "nope"}).status_code == 404
 
 
-def test_get_and_delete_job(client, fake_scrape):
-    client.post("/api/jobs/search", json=SEARCH)
-    job_id = client.get("/api/jobs").json()[0]["id"]
-
-    assert client.get(f"/api/jobs/{job_id}").status_code == 200
-    assert client.delete(f"/api/jobs/{job_id}").status_code == 204
-    assert client.get(f"/api/jobs/{job_id}").status_code == 404
-    assert client.delete(f"/api/jobs/{job_id}").status_code == 404
-
-
 # --- Favorites --------------------------------------------------------------
 
 

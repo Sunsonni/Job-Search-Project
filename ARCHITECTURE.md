@@ -129,8 +129,6 @@ erDiagram
 | POST | `/api/jobs/search` | Collect (or reuse) jobs and return them ranked |
 | GET | `/api/jobs/preview?job_url=` | Full posting incl. description |
 | GET/POST/DELETE | `/api/favorites` | Per-browser favorites (`X-Client-Id` header) |
-| GET | `/api/jobs`, `/api/jobs/{id}` | Browse saved jobs |
-| POST | `/api/jobs/scrape` | Scrape and save without ranking |
 | GET | `/api/health` | Health check |
 
 ## Key decisions
