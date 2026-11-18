@@ -19,18 +19,28 @@ CAPITALIZED_ONLY = {"c", "r", "go", "excel", "spark", "swift", "rest"}
 def build_pattern(name: str, capitalized_only: bool = False) -> re.Pattern:
     """Build a regex that finds `name` as a whole term in text.
 
-    A plain \\b word boundary breaks on names like "c++" or ".net", so we spell out
-    what may not touch the term instead:
-      - before it: a letter, digit, "_" or "." (so "js" is not found inside "Vue.js")
-      - after it: a letter, digit, "_", "+" or "#" (so "c" is not found inside "C++"),
-        or a "." followed by a letter (so "vue" is not also counted inside "Vue.js")
+    The usual way to match a whole word is \\b, but it breaks on names with symbols
+    like "c++" or ".net". So instead we say what is NOT allowed right next to the term:
+
+      Before the term: no letter, digit, "_" or "."
+          "js" is not found inside "Vue.js" because a "." comes right before it.
+      After the term: no letter, digit, "_", "+" or "#", and no "." followed by a letter
+          "c" is not found inside "C++" because a "+" comes right after it.
+          "vue" is not counted inside "Vue.js" because ".j" comes right after it.
+
+    "(?<!...)" means "not preceded by ..." and "(?!...)" means "not followed by ...".
     """
-    not_before = r"(?<![\w.])"
-    not_after = r"(?![\w+#]|\.\w)"
+    not_preceded_by = r"(?<![\w.])"
+    not_followed_by = r"(?![\w+#]|\.\w)"
 
     if capitalized_only:
-        return re.compile(not_before + re.escape(name.capitalize()) + not_after)
-    return re.compile(not_before + re.escape(name) + not_after, re.IGNORECASE)
+        # "go" only matches "Go", not "go", so there is no IGNORECASE here.
+        # re.escape makes "c++" mean the literal text, not regex symbols.
+        capitalized_name = re.escape(name.capitalize())
+        return re.compile(not_preceded_by + capitalized_name + not_followed_by)
+
+    safe_name = re.escape(name)
+    return re.compile(not_preceded_by + safe_name + not_followed_by, re.IGNORECASE)
 
 
 def count_mentions(text: str, vocabulary: dict[str, list[str]]) -> list[tuple[str, int]]:
@@ -56,8 +66,15 @@ def count_mentions(text: str, vocabulary: dict[str, list[str]]) -> list[tuple[st
 
 def known_terms() -> set[str]:
     """Every curated term and alias, lowercase, so the generic extractor can skip them."""
-    vocabulary = {**SKILLS, **TITLES}
-    return {name.lower() for term, aliases in vocabulary.items() for name in [term, *aliases]}
+    names = set()
+
+    for vocabulary in (SKILLS, TITLES):
+        for term, aliases in vocabulary.items():
+            names.add(term.lower())
+            for alias in aliases:
+                names.add(alias.lower())
+
+    return names
 
 
 def extract_keywords(text: str) -> list[dict]:
@@ -108,8 +125,8 @@ def score_job(keywords: list[str], job_text: str) -> dict:
         if any(pattern.search(job_text) for pattern in patterns):
             matched.append(keyword)
 
-    score = round(100 * len(matched) / len(keywords)) if keywords else 0
-    return {
-        "score": score,
-        "matched_keywords": matched
-    }
+    if not keywords:
+        return {"score": 0, "matched_keywords": []}
+
+    score = round(100 * len(matched) / len(keywords))
+    return {"score": score, "matched_keywords": matched}

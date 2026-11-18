@@ -9,13 +9,26 @@ import re
 from collections import Counter
 
 # A term must appear at least this many times in the resume to be suggested.
+# Something mentioned once is probably not a core skill.
 MIN_MENTIONS = 2
 
-# Links, emails and phone numbers say nothing about skills.
-NOISE_PATTERN = re.compile(r"\S+@\S+|(?:https?://|www\.)\S+|linkedin\.com\S*|[\d()+\-. ]{7,}")
+# Words shorter than this (like "rn" or "of") are ignored.
+MIN_WORD_LENGTH = 3
 
-# A word: letters, optionally joined by hyphens or apostrophes ("medical-surgical").
+# Things that look like text but say nothing about skills. Each line removes one kind:
+EMAIL = r"\S+@\S+"  # jordan@example.com
+WEBSITE = r"(?:https?://|www\.)\S+"  # https://... or www....
+LINKEDIN = r"linkedin\.com\S*"  # linkedin.com/in/someone
+PHONE_NUMBER = r"[\d()+\-. ]{7,}"  # a run of 7+ digits, spaces, dashes, brackets
+NOISE_PATTERN = re.compile("|".join([EMAIL, WEBSITE, LINKEDIN, PHONE_NUMBER]))
+
+# What counts as one word: letters, optionally joined by a hyphen or apostrophe
+# so "medical-surgical" stays one word.
 WORD_PATTERN = re.compile(r"[a-z]+(?:[-'][a-z]+)*")
+
+# Characters that end a chunk of text: line breaks, periods, commas, bullets, and so on.
+# Words on opposite sides of one of these are never paired into a phrase.
+CHUNK_SEPARATORS = r"[\n.,;:|•()\[\]/—–]+"
 
 # Words that end a phrase. A candidate term is a run of words with none of these inside.
 STOPWORDS = set(
@@ -44,73 +57,109 @@ RESUME_FILLER = set(
 
 IGNORED_WORDS = STOPWORDS | RESUME_FILLER
 
-MIN_WORD_LENGTH = 3
+
+def is_meaningful(word: str) -> bool:
+    """True for a word that could be part of a skill, False for filler like "the"."""
+    return len(word) >= MIN_WORD_LENGTH and word not in IGNORED_WORDS
 
 
 def split_into_phrases(text: str) -> list[list[str]]:
     """Break text into runs of consecutive meaningful words.
 
     "Provide direct nursing care for adult patients" becomes
-    [["provide", "direct", "nursing", "care"], ["adult", "patients"]].
-    Line breaks and punctuation also end a run, so words from different
-    bullets or sentences are never paired up.
+    [["provide", "direct", "nursing", "care"], ["adult", "patients"]]
+    because "for" is a stopword, so it ends the first run.
     """
-    phrases = []
-    cleaned = NOISE_PATTERN.sub(" ", text.lower())
+    text = NOISE_PATTERN.sub(" ", text.lower())
 
-    for chunk in re.split(r"[\n.,;:|•()\[\]/—–]+", cleaned):
-        run = []
+    phrases = []
+    for chunk in re.split(CHUNK_SEPARATORS, text):
+        current_run = []
+
         for word in WORD_PATTERN.findall(chunk):
-            if word in IGNORED_WORDS or len(word) < MIN_WORD_LENGTH:
-                if run:
-                    phrases.append(run)
-                run = []
+            if is_meaningful(word):
+                current_run.append(word)
             else:
-                run.append(word)
-        if run:
-            phrases.append(run)
+                # A filler word ends the run, so save it and start a new one.
+                if current_run:
+                    phrases.append(current_run)
+                current_run = []
+
+        if current_run:
+            phrases.append(current_run)
 
     return phrases
 
 
 def count_candidates(text: str) -> Counter:
-    """Count every single word and every pair of neighboring words in the text."""
+    """Count every single word and every two-word phrase in the text.
+
+    For the run ["patient", "care", "plan"] this counts:
+      "patient", "care", "plan", "patient care", "care plan"
+    """
     counts = Counter()
 
     for words in split_into_phrases(text):
-        counts.update(words)
-        counts.update(f"{first} {second}" for first, second in zip(words, words[1:]))
+        # Single words
+        for word in words:
+            counts[word] += 1
+
+        # Two-word phrases: pair each word with the one right after it.
+        for position in range(len(words) - 1):
+            two_words = f"{words[position]} {words[position + 1]}"
+            counts[two_words] += 1
 
     return counts
+
+
+def is_phrase(term: str) -> bool:
+    return " " in term
 
 
 def extract_generic_terms(text: str, skip: set[str], limit: int) -> list[tuple[str, int]]:
     """The most repeated words and phrases in the text, as (term, mentions) pairs.
 
-    `skip` holds terms that are already suggested (the curated skills and their aliases).
-    Phrases beat the single words inside them: if "patient care" is chosen, "care"
-    is dropped unless it is mentioned a lot more often on its own.
+    `skip` holds terms we already suggest from the curated lists, so we don't repeat them.
+
+    A phrase wins over the single words inside it. If "patient assessment" is mentioned
+    3 times, then "assessment" (also 3 times) is redundant and left out. A word is only
+    kept if it shows up much more often on its own than inside the phrase.
     """
-    counts = count_candidates(text)
-    candidates = [
-        (term, mentions)
-        for term, mentions in counts.items()
-        if mentions >= MIN_MENTIONS and term not in skip
-    ]
-    # Most mentioned first; at equal counts prefer phrases, which are more specific.
-    candidates.sort(key=lambda pair: (-pair[1], -len(pair[0].split()), pair[0]))
+    # Step 1: keep terms that are repeated enough and not already suggested.
+    candidates = []
+    for term, mentions in count_candidates(text).items():
+        if mentions >= MIN_MENTIONS and term not in skip:
+            candidates.append((term, mentions))
 
-    phrases = [(term, mentions) for term, mentions in candidates if " " in term]
+    # Step 2: most mentioned first. When counts tie, phrases come before single words
+    # because they are more specific, then alphabetical so the order never changes.
+    def sort_order(candidate):
+        term, mentions = candidate
+        number_of_words = len(term.split())
+        return (-mentions, -number_of_words, term)
 
-    def is_covered_by_phrase(word: str, mentions: int) -> bool:
-        return any(
-            word in phrase.split() and phrase_mentions * 2 >= mentions
-            for phrase, phrase_mentions in phrases
-        )
+    candidates.sort(key=sort_order)
 
-    chosen = [
-        (term, mentions)
-        for term, mentions in candidates
-        if " " in term or not is_covered_by_phrase(term, mentions)
-    ]
-    return chosen[:limit]
+    # Step 3: drop single words that a phrase already covers.
+    phrases = [candidate for candidate in candidates if is_phrase(candidate[0])]
+
+    results = []
+    for term, mentions in candidates:
+        if is_phrase(term) or not is_covered_by_a_phrase(term, mentions, phrases):
+            results.append((term, mentions))
+
+    return results[:limit]
+
+
+def is_covered_by_a_phrase(word: str, word_mentions: int, phrases: list[tuple[str, int]]) -> bool:
+    """True if some phrase containing `word` is mentioned at least half as often.
+
+    Example: word "assessment" (3 mentions) is covered by "patient assessment" (3),
+    but "patient" (12 mentions) is not covered by "patient assessment" (3).
+    """
+    for phrase, phrase_mentions in phrases:
+        word_is_in_phrase = word in phrase.split()
+        phrase_is_common_enough = phrase_mentions * 2 >= word_mentions
+        if word_is_in_phrase and phrase_is_common_enough:
+            return True
+    return False
