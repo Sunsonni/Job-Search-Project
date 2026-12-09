@@ -1,4 +1,4 @@
-from app.matching import MAX_KEYWORDS, build_pattern, extract_keywords, names_for, score_job
+from app.services.matching import MAX_KEYWORDS, build_pattern, extract_keywords, names_for, score_job
 
 
 def terms(text):

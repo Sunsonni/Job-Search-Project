@@ -2,13 +2,15 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, main
+from app import main
+from app.db import connection
+from app.services import job_scraper
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     """A test client backed by an empty throwaway database."""
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
+    monkeypatch.setattr(connection, "DB_PATH", tmp_path / "test.db")
     with TestClient(main.app) as test_client:
         yield test_client
 
@@ -45,5 +47,5 @@ def fake_scrape(monkeypatch):
         calls.append(kwargs)
         return scraped
 
-    monkeypatch.setattr(main, "scrape_jobs", scrape)
+    monkeypatch.setattr(job_scraper, "scrape_jobs", scrape)
     return calls

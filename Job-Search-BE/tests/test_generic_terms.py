@@ -1,5 +1,5 @@
-from app.generic_terms import MIN_MENTIONS, count_candidates, extract_generic_terms, split_into_phrases
-from app.matching import MAX_GENERIC_KEYWORDS, MAX_KEYWORDS, extract_keywords, score_job
+from app.services.generic_terms import MIN_MENTIONS, count_candidates, extract_generic_terms, split_into_phrases
+from app.services.matching import MAX_GENERIC_KEYWORDS, MAX_KEYWORDS, extract_keywords, score_job
 
 NURSING_TEXT = """
 Registered Nurse with patient assessment skills.

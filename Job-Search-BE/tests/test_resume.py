@@ -1,7 +1,7 @@
 import pymupdf
 import pytest
 
-from app.resume import ResumeParseError, parse_pdf
+from app.services.resume_parser import ResumeParseError, parse_pdf
 
 
 def make_pdf(*page_texts, password=None) -> bytes:

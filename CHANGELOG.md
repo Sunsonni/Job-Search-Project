@@ -33,3 +33,28 @@ The core stack did not change. The changes below are what I learned while buildi
 - **Stale results:** saved searches are reused for 24 hours even if a posting has since been removed or filled, and scores are calculated from the description saved at scrape time. "Search again" fetches fresh jobs.
 - **Result size:** each search asks the job board for at most 20 jobs by default (up to 100 through the API), so the top 5 are the best of that batch, not of every posting on the board.
 - **No authentication:** the API is open (anyone who can reach the server can call it). Favorites are separated per browser by an anonymous id, not by a login, so this is fine for a local single-user project but would need real accounts before any deployment.
+
+---
+
+# Change Log: Part Two (SOLID refactor)
+
+This part cleans up the backend so it follows two of the SOLID principles:
+
+- **Single Responsibility:** each file has one job.
+- **Dependency Inversion:** the search logic is handed the tools it needs instead of choosing them itself.
+
+## Changes
+
+| # | Before | After | Why it changed |
+| --- | --- | --- | --- |
+| 1 | `main.py` did almost everything. | `main.py` only starts the app and connects the routes. | One giant file was hard to read and risky to change. |
+| 2 | The routes were in `main.py`. | They are in `controllers/`. | Controllers only deal with the web side: taking a request and sending back an answer. |
+| 3 | The search, favorites and scraping logic was mixed in with the routes. | It is in `services/`, along with resume reading and matching. | This is what the app actually does, kept apart from how it is reached. |
+| 4 | Database queries were written inside the routes and helper functions. | They are in `repositories/`, one file for each kind of data. | A change to a query now happens in one obvious place. |
+| 5 | The database setup was a loose file. | The connection and table layout are in `db/`. | Keeps database setup separate from the queries. |
+| 6 | Small helper functions sat in `main.py`. | They are in `helpers/`. | They can be found and tested on their own. |
+| 7 | Request shapes and the job column list were in `main.py`. | They are in `models/`. `search_location` is now part of `SearchRequest`. | Gives one clear place that describes the data. |
+| 8 | The search code used the job board scraper and database directly. | `SearchService` is given a scraper, job storage and cache. It only cares what they can do, not what they are. | This is **Dependency Inversion**. The scraper or database can be swapped without changing the search logic. |
+| 9 | Testing a search meant temporarily overwriting parts of the app. | A new test hands `SearchService` fake versions instead. | Shows the benefit of change 8: no real job boards or database needed. |
+
+The app still works the same way as before, and all 66 backend tests pass.

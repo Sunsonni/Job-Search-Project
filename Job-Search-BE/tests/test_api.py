@@ -1,4 +1,5 @@
-from app import main
+from app.controllers import resume
+from app.services import job_scraper
 from tests.test_resume import make_pdf
 
 CLIENT = {"X-Client-Id": "client-12345"}
@@ -30,7 +31,7 @@ def test_parse_resume_rejects_bad_file(client):
 
 
 def test_parse_resume_rejects_oversized_file(client, monkeypatch):
-    monkeypatch.setattr(main, "MAX_RESUME_BYTES", 10)
+    monkeypatch.setattr(resume, "MAX_RESUME_BYTES", 10)
 
     res = client.post("/api/resume/parse", files={"file": ("cv.pdf", b"%PDF" + b"x" * 20, "application/pdf")})
 
@@ -89,7 +90,7 @@ def test_scrape_failure_is_a_502(client, monkeypatch):
     def broken(**kwargs):
         raise RuntimeError("blocked")
 
-    monkeypatch.setattr(main, "scrape_jobs", broken)
+    monkeypatch.setattr(job_scraper, "scrape_jobs", broken)
 
     res = client.post("/api/jobs/search", json=SEARCH)
 

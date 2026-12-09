@@ -2,8 +2,8 @@
 
 import re
 
-from app.generic_terms import extract_generic_terms
-from app.skills import SKILLS, TITLES
+from app.services.generic_terms import extract_generic_terms
+from app.services.skills import SKILLS, TITLES
 
 MAX_KEYWORDS = 20
 
