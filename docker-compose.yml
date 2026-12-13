@@ -1,0 +1,20 @@
+services:
+  backend:
+    build: ./Job-Search-BE
+    ports:
+      - "8000:8000"
+    volumes:
+      - job-data:/data
+  
+  frontend:
+    build:
+      context: ./Job-Search-FE
+      args:
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  job-data:

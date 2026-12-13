@@ -6,7 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.controllers import favorites, health, jobs, resume
 from app.db.connection import init_db
 
-FRONTEND_ORIGIN = "http://localhost:5174"
+# Vite dev server, plus the nginx container served on port 80.
+FRONTEND_ORIGINS = ["http://localhost:5174", "http://localhost"]
 
 
 @asynccontextmanager
@@ -20,7 +21,7 @@ app = FastAPI(title="Job Search API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[FRONTEND_ORIGIN],
+    allow_origins=FRONTEND_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )

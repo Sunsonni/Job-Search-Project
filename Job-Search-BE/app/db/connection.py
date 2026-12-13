@@ -1,7 +1,11 @@
+import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parents[2] / "jobs.db"
+DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "jobs.db"
+
+# Docker sets DB_PATH to a mounted volume so the data survives container removal.
+DB_PATH = Path(os.environ.get("DB_PATH", DEFAULT_DB_PATH))
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 

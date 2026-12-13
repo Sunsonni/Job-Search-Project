@@ -1,0 +1,5 @@
+.venv
+jobs.db
+.pytest_cache
+tests
+__pycache__
