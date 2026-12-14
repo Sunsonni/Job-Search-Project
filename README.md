@@ -44,6 +44,51 @@ Or run them separately: `Job-Search-BE/run.sh` and `npm run dev` inside `Job-Sea
 
 The SQLite database (`Job-Search-BE/jobs.db`) is created automatically on first start.
 
+## Run with Docker
+
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/). From the
+project root, build and start both containers:
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost. The API is at http://localhost:8000 (docs at
+http://localhost:8000/docs). Stop everything with `docker compose down`.
+
+The database lives in a Docker volume (`job-data`), so saved jobs and favorites
+survive restarts. `docker compose down -v` deletes it.
+
+To build and run a single image by hand:
+
+```bash
+# Backend
+docker build -t job-search-be ./Job-Search-BE
+docker run --rm -p 8000:8000 -v job-data:/data job-search-be
+
+# Frontend (VITE_API_URL is baked in at build time and must be reachable from the browser)
+docker build -t job-search-fe --build-arg VITE_API_URL=http://localhost:8000 ./Job-Search-FE
+docker run --rm -p 80:80 job-search-fe
+```
+
+The backend allows requests from `http://localhost` and `http://localhost:5174`
+(see `FRONTEND_ORIGINS` in `Job-Search-BE/app/main.py`). If you serve the frontend on
+another port, add that origin there.
+
+### Run from Docker Hub
+
+Pull the prebuilt images instead of building them:
+
+```bash
+docker pull suneary/job-search-be
+docker pull suneary/job-search-fe
+
+docker run -d --name backend -p 8000:8000 -v job-data:/data suneary/job-search-be
+docker run -d --name frontend -p 80:80 suneary/job-search-fe
+```
+
+Then open http://localhost.
+
 ## How to use it
 
 1. **Upload** a text-based PDF resume (max 10 MB).
@@ -66,6 +111,10 @@ cd Job-Search-FE
 npm test
 ```
 
+The backend suite has 74 tests. External services (the job boards, the database) are
+replaced with fakes, so the tests need no network. GitHub Actions
+(`.github/workflows/test.yml`) runs both suites on every push.
+
 ## Privacy
 
 No resume is stored: the PDF is read in memory and only its extracted text is
@@ -75,4 +124,6 @@ a real resume.
 ## Project docs
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): modules, data flow, database
+- [REFACTORING.md](REFACTORING.md): which SOLID principles were applied, why, and how
+- [docs/UML.md](docs/UML.md): class diagram and sequence diagram
 - [CHANGELOG.md](CHANGELOG.md): differences from the Project 1A design

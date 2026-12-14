@@ -26,32 +26,41 @@ flowchart TB
     end
 
     subgraph BE[Job-Search-BE - FastAPI]
-        Main[main.py<br/>routes + search orchestration]
-        Resume[resume.py<br/>PDF to text]
-        Match[matching.py<br/>keywords + scoring]
-        Skills[skills.py<br/>skill/title vocabulary]
-        Generic[generic_terms.py<br/>any-field term extraction]
-        Dbpy[db.py + schema.sql]
-        Main --> Resume
-        Main --> Match
-        Match --> Skills
-        Match --> Generic
-        Main --> Dbpy
+        Main[main.py<br/>app setup]
+        Controllers[controllers/<br/>HTTP routes]
+        Services[services/<br/>search, favorites, resume, matching]
+        Helpers[helpers/<br/>small pure functions]
+        Scraper[services/job_scraper.py]
+        Repos[repositories/<br/>SQL queries]
+        Dbpy[db/<br/>connection + schema.sql]
+        Main --> Controllers
+        Controllers --> Services
+        Services --> Helpers
+        Controllers -->|builds| Scraper
+        Controllers -->|builds| Repos
+        Services -->|uses| Repos
+        Repos --> Dbpy
     end
 
-    Api -->|HTTP| Main
-    Main -->|scrape_jobs| JobSpy[python-jobspy]
+    Api -->|HTTP| Controllers
+    Scraper -->|scrape_jobs| JobSpy[python-jobspy]
     Dbpy --> SQLite[(jobs.db)]
 ```
 
 | Module | Responsibility |
 | --- | --- |
-| `resume.py` | Validates a PDF and extracts text with PyMuPDF. Raises `ResumeParseError` for bad files. |
-| `skills.py` | Curated vocabulary: canonical skill/title mapped to aliases (`vue` -> `vue.js`, `vuejs`). |
-| `generic_terms.py` | Fallback extractor for any field: counts repeated words and two-word phrases in the resume, minus stopwords and resume filler. |
-| `matching.py` | Pure functions. `extract_keywords` finds curated terms first, then fills remaining slots from `generic_terms.py`. `score_job` scores a job against keywords. |
-| `main.py` | HTTP routes, builds the search term, caching, scraping, saving, ranking. |
-| `db.py`, `schema.sql` | SQLite connection (foreign keys on) and table definitions. |
+| `controllers/` | HTTP routes. Turn service errors into status codes. `dependencies.py` chooses the real scraper and repositories. |
+| `services/search_service.py` | Cache check, scrape, save, score and rank. Depends only on the `JobScraper`, `JobStore` and `SearchCache` interfaces. |
+| `services/job_service.py`, `services/favorite_service.py` | Job preview and favorites rules. |
+| `services/job_scraper.py` | Collects postings with JobSpy. |
+| `services/resume_parser.py` | Validates a PDF and extracts text with PyMuPDF. Raises `ResumeParseError` for bad files. |
+| `services/skills.py` | Curated vocabulary: canonical skill/title mapped to aliases (`vue` -> `vue.js`, `vuejs`). |
+| `services/generic_terms.py` | Fallback extractor for any field: counts repeated words and two-word phrases in the resume, minus stopwords and resume filler. |
+| `services/matching.py` | Pure functions. `extract_keywords` finds curated terms first, then fills remaining slots from `generic_terms.py`. `score_job` scores a job against keywords. |
+| `helpers/` | DataFrame cleanup and search term / cache key building. |
+| `repositories/` | All SQL queries: jobs, search cache, favorites. |
+| `models/` | Request models and the job column list. |
+| `db/` | SQLite connection (foreign keys on) and table definitions. |
 | `useSearchFlow.js` | State for the 3-step flow: file, keywords, filters, results. |
 
 ## Level 3: Data flow for one search

@@ -2,14 +2,19 @@ import math
 
 import pandas as pd
 
-from app import main
-from app.db import get_conn
+from app.db.connection import get_conn
+from app.helpers.dataframe import dataframe_to_jobs
+from app.helpers.search_keys import build_search_key
+from app.models.job import JOB_COLUMNS
+from app.models.requests import SearchRequest
+from app.repositories.job_repository import JobRepository
+from app.services import job_scraper
 
 SEARCH = {"keywords": ["python", "vue"], "location": "Austin, TX"}
 
 
 def make_request(**overrides):
-    return main.SearchRequest(**{**SEARCH, **overrides})
+    return SearchRequest(**{**SEARCH, **overrides})
 
 
 def count_rows(table):
@@ -23,23 +28,23 @@ def count_rows(table):
 def test_dataframe_to_jobs_fills_missing_columns_with_none():
     df = pd.DataFrame([{"job_url": "https://example.com/1", "title": "Cook"}])
 
-    job = main.dataframe_to_jobs(df)[0]
+    job = dataframe_to_jobs(df)[0]
 
     assert job["title"] == "Cook"
     assert job["company"] is None
-    assert set(job) == set(main.JOB_COLUMNS)
+    assert set(job) == set(JOB_COLUMNS)
 
 
 def test_dataframe_to_jobs_turns_nan_into_none():
     df = pd.DataFrame([{"job_url": "https://example.com/1", "min_amount": math.nan}])
 
-    assert main.dataframe_to_jobs(df)[0]["min_amount"] is None
+    assert dataframe_to_jobs(df)[0]["min_amount"] is None
 
 
 def test_dataframe_to_jobs_converts_date_to_string():
     df = pd.DataFrame([{"job_url": "https://example.com/1", "date_posted": pd.Timestamp("2026-01-05")}])
 
-    assert main.dataframe_to_jobs(df)[0]["date_posted"] == "2026-01-05 00:00:00"
+    assert dataframe_to_jobs(df)[0]["date_posted"] == "2026-01-05 00:00:00"
 
 
 # --- Scrape parameters ------------------------------------------------------
@@ -64,7 +69,7 @@ def test_scrape_receives_the_users_filters(client, fake_scrape):
 def test_scrape_uses_default_distance_when_none_given(client, fake_scrape):
     client.post("/api/jobs/search", json=SEARCH)
 
-    assert fake_scrape[0]["distance"] == main.DEFAULT_DISTANCE_MILES
+    assert fake_scrape[0]["distance"] == job_scraper.DEFAULT_DISTANCE_MILES
 
 
 def test_blank_location_is_sent_as_none(client, fake_scrape):
@@ -91,7 +96,7 @@ def test_jobs_without_a_url_are_dropped(client, monkeypatch):
             {"job_url": None, "title": "No link"},
         ]
     )
-    monkeypatch.setattr(main, "scrape_jobs", lambda **kwargs: scraped)
+    monkeypatch.setattr(job_scraper, "scrape_jobs", lambda **kwargs: scraped)
 
     body = client.post("/api/jobs/search", json=SEARCH).json()
 
@@ -109,10 +114,10 @@ def test_same_job_from_two_searches_is_stored_once(client, fake_scrape):
 
 
 def test_save_jobs_counts_only_new_jobs(client):
-    row = ("https://example.com/1", "indeed", "Cook", "Diner", "Austin", None, None, None, "Flip")
+    job = {**dict.fromkeys(JOB_COLUMNS), "job_url": "https://example.com/1", "title": "Cook"}
 
-    assert main.save_jobs([row]) == 1
-    assert main.save_jobs([row]) == 0
+    assert JobRepository().save([job]) == 1
+    assert JobRepository().save([job]) == 0
 
 
 def test_refresh_replaces_the_saved_search(client, fake_scrape):
@@ -133,7 +138,7 @@ def test_empty_scrape_returns_no_jobs_and_is_not_remembered(client, monkeypatch)
         calls.append(kwargs)
         return pd.DataFrame()
 
-    monkeypatch.setattr(main, "scrape_jobs", empty)
+    monkeypatch.setattr(job_scraper, "scrape_jobs", empty)
 
     first = client.post("/api/jobs/search", json=SEARCH).json()
     client.post("/api/jobs/search", json=SEARCH)
@@ -180,14 +185,14 @@ def test_search_key_ignores_keyword_case_and_site_order():
     first = make_request(keywords=["Python"], site_name=["indeed", "linkedin"])
     second = make_request(keywords=["python"], site_name=["linkedin", "indeed"])
 
-    assert main.build_search_key(first, "Python") == main.build_search_key(second, "python")
+    assert build_search_key(first, "Python") == build_search_key(second, "python")
 
 
 def test_search_key_ignores_location_when_remote():
     first = make_request(is_remote=True, location="Austin")
     second = make_request(is_remote=True, location="Dallas")
 
-    assert main.build_search_key(first, "python") == main.build_search_key(second, "python")
+    assert build_search_key(first, "python") == build_search_key(second, "python")
 
 
 def test_cached_results_are_still_scored(client, fake_scrape):
