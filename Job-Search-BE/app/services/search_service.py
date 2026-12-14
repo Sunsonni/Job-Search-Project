@@ -1,8 +1,7 @@
 """Job search logic.
 
-SearchService only knows the three interfaces below. It is handed the real scraper and
-storage from outside (see controllers/dependencies.py), so either can be swapped
-without changing this file.
+Search service has access to these three interfaces. 
+
 """
 
 from typing import Protocol
@@ -34,9 +33,9 @@ class SearchService:
         self.cache = cache
 
     def search(self, req: SearchRequest) -> dict:
-        """Find jobs for the user's keywords, best match first.
+        """Find jobs for the user's keywords, best matching first.
 
-        Repeated searches are answered from the cache, unless `refresh` is set.
+        Repeated searches come from cache unless 'refresh' is selected.
         """
         search_term = build_search_term(req.keywords)
         search_key = build_search_key(req, search_term)

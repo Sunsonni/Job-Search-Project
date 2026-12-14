@@ -1,4 +1,4 @@
-"""Builds the objects the routes need. This is where the real implementations are chosen."""
+"""Builds the objects the routes need."""
 
 from fastapi import Header
 

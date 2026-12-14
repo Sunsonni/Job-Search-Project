@@ -1,10 +1,21 @@
+from typing import Protocol
+
 from app.errors import JobNotFoundError
-from app.repositories.favorite_repository import FavoriteRepository
-from app.repositories.job_repository import JobRepository
+from app.services.job_service import JobLookup
+
+
+class FavoriteStore(Protocol):
+    """Anything that can remember which jobs each client has favorited."""
+
+    def list(self, client_id: str) -> list[dict]: ...
+
+    def add(self, client_id: str, job_url: str) -> None: ...
+
+    def remove(self, client_id: str, job_url: str) -> None: ...
 
 
 class FavoriteService:
-    def __init__(self, favorites: FavoriteRepository, jobs: JobRepository):
+    def __init__(self, favorites: FavoriteStore, jobs: JobLookup):
         self.favorites = favorites
         self.jobs = jobs
 

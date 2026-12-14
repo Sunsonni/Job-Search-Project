@@ -1,9 +1,16 @@
+from typing import Protocol
+
 from app.errors import JobNotFoundError
-from app.repositories.job_repository import JobRepository
+
+
+class JobLookup(Protocol):
+    """Anything that can find a saved job by its URL."""
+
+    def get(self, job_url: str) -> dict | None: ...
 
 
 class JobService:
-    def __init__(self, jobs: JobRepository):
+    def __init__(self, jobs: JobLookup):
         self.jobs = jobs
 
     def get(self, job_url: str) -> dict:
