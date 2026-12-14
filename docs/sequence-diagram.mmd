@@ -1,0 +1,45 @@
+sequenceDiagram
+    actor User
+    participant FE as Vue Frontend
+    participant C as JobsController
+    participant D as Dependencies
+    participant S as SearchService
+    participant Cache as SearchCacheRepository
+    participant Scr as JobSpyScraper
+    participant Jobs as JobRepository
+    participant M as Matching
+
+    User->>FE: Confirm keywords, click Search
+    FE->>C: POST /api/jobs/search (SearchRequest)
+    C->>D: get_search_service()
+    D-->>C: SearchService(JobSpyScraper, JobRepository, SearchCacheRepository)
+    C->>S: search(req)
+    S->>S: build_search_term(), build_search_key()
+
+    alt refresh is false
+        S->>Cache: load(search_key)
+        Cache-->>S: (searched_at, jobs) or None
+    end
+
+    alt cache miss, or refresh requested
+        S->>Scr: scrape(req, search_term)
+        Scr-->>S: list of jobs
+        Note over Scr,S: on failure Scr raises ScrapeError
+        S->>Jobs: save(jobs)
+        Jobs-->>S: number of new jobs
+        opt jobs is not empty
+            S->>Cache: record(search_key, search_term, jobs)
+            Cache-->>S: searched_at
+        end
+    end
+
+    loop each job
+        S->>M: score_job(keywords, job_text)
+        M-->>S: score and matched terms
+    end
+    S->>S: sort by score, best first
+    S-->>C: result dict
+    C-->>FE: 200 JSON (jobs, count, cached, searched_at)
+    FE-->>User: Ranked job list
+
+    Note over C,FE: ScrapeError becomes HTTP 502
