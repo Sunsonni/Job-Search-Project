@@ -127,3 +127,7 @@ a real resume.
 - [REFACTORING.md](REFACTORING.md): which SOLID principles were applied, why, and how
 - [docs/UML.md](docs/UML.md): class diagram and sequence diagram
 - [CHANGELOG.md](CHANGELOG.md): differences from the Project 1A design
+
+
+
+changing something here
